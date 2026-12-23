@@ -1,0 +1,48 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Teléfonos</h1>
+<ul class="list">
+{% for d in devices %}{% if not d.revoked_at %}<li><strong>{{ d.label }}</strong>
+  <details class="inline small"><summary>Cambiar nombre</summary>
+    <form method="post" action="{% url 'device_rename' d.id %}" class="move-settings">{% csrf_token %}
+      <input type="text" name="label" value="{{ d.label }}" maxlength="60" required aria-label="Nombre del teléfono">
+      <button type="submit">Guardar nombre</button></form></details>
+  <span class="muted">{% if d.last_point_at %}último envío {{ d.last_point_at|date:DT_FMT }}{% else %}sin envíos todavía{% endif %}</span>
+  <form method="post" action="{% url 'device_revoke' d.id %}" class="inline">{% csrf_token %}<button type="submit" class="link danger">Revocar</button></form>
+  {% if auto_move_server %}<form method="post" action="{% url 'device_move_settings' d.id %}" class="move-settings small">{% csrf_token %}
+    <label><input type="checkbox" name="auto_move"{% if d.auto_move %} checked{% endif %}> Modo movimiento automático</label>
+    {% if d.in_move_mode %}<span class="muted">(ahora está en modo movimiento)</span>{% endif %}
+    <label>En movimiento, un punto cada
+      <select name="move_interval_s">
+        <option value=""{% if not d.move_interval_s %} selected{% endif %}>1 s (lo que trae el teléfono)</option>
+        {% for s in intervals %}<option value="{{ s }}"{% if d.move_interval_s == s %} selected{% endif %}>{{ s }} s</option>{% endfor %}
+      </select></label>
+    <button type="submit">Guardar</button>
+    <span class="muted">Apagarlo devuelve el teléfono al modo normal en su próximo envío.</span>
+  </form>{% endif %}</li>{% endif %}
+{% empty %}<li class="muted">Ningún teléfono.</li>{% endfor %}
+</ul>
+{% if revoked %}
+<details class="help revoked">
+  <summary>Teléfonos revocados ({{ revoked|length }})</summary>
+  <ul class="list small">
+  {% for d in revoked %}<li><strong>{{ d.label }}</strong> <span class="muted">revocado {{ d.revoked_at|date:DT_FMT }}</span>
+    {% if d.deletable %}
+    <form method="post" action="{% url 'device_delete' d.id %}" class="inline">{% csrf_token %}<button type="submit" class="link danger">Eliminar</button></form>
+    <div class="muted small">No tiene puntos: no se pierde nada.</div>
+    {% else %}
+    <div class="muted small">Tiene {{ d.point_count }} punto{{ d.point_count|pluralize }} guardado{{ d.point_count|pluralize }}. Se queda, porque eliminarlo borraría su historial.</div>
+    {% endif %}</li>
+  {% endfor %}
+  </ul>
+</details>
+{% endif %}
+<h2>Agregar un teléfono</h2>
+<ol class="small">
+  <li>Instale Tailscale y active "VPN siempre activa".</li>
+  <li>Instale OwnTracks.</li>
+  <li>Cree el teléfono aquí y escanee el código con la cámara.</li>
+</ol>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Crear y ver código</button></form>
+{% endblock %}

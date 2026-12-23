@@ -1,0 +1,23 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Alertas</h1>
+<h2>Avisos recientes</h2>
+<ul class="list">
+{% for a in recent %}<li>{{ a.text }} <span class="muted">{{ a.occurred_at|date:DT_FMT }}</span></li>
+{% empty %}<li class="muted">Sin avisos.</li>{% endfor %}
+</ul>
+<h2>Mis reglas</h2>
+<ul class="list">
+{% for r in rules %}<li><strong>{{ r.subject }}</strong> · {{ r.get_kind_display }}{% if r.place %} · {{ r.place }}{% endif %}
+  {% if r.params.from %}<span class="muted">{{ r.params.from }}–{{ r.params.to }}</span>{% endif %}
+  {% if r.paused %}<em>En pausa: ya no le comparte alertas.</em>{% endif %}
+  <form method="post" action="{% url 'rule_delete' r.id %}" class="inline">{% csrf_token %}<button type="submit" class="link danger">Borrar</button></form></li>
+{% empty %}<li class="muted">Sin reglas.</li>{% endfor %}
+</ul>
+<h2>Nueva regla</h2>
+{% if form.fields.subject.queryset.exists %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Crear</button></form>
+{% else %}<p class="muted">Para crear alertas, alguien debe compartirle "Alertas".</p>{% endif %}
+<p class="muted small">Llegadas y salidas también aparecen en la app OwnTracks. Si configuró ntfy en su perfil, le llegan como aviso push.</p>
+{% endblock %}

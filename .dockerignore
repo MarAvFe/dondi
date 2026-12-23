@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+.env.*
+data/
+tests/fixtures/raw/
+*.pmtiles
+*.sqlite3*
+__pycache__
+.pytest_cache
+.ruff_cache
+staticfiles/

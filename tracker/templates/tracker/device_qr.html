@@ -1,0 +1,12 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Configurar «{{ device.label }}»</h1>
+{% if owner != user %}<p class="msg">Este teléfono es de <strong>{{ owner }}</strong>. Escanee el código en el teléfono de esa persona.</p>{% endif %}
+<p>Escanee este código con la cámara del teléfono. Se abre OwnTracks con todo listo.
+  Si abrió esta página en el mismo teléfono, toque el código.</p>
+<a class="qr" href="{{ url }}" aria-label="Abrir OwnTracks con esta configuración">{{ qr|safe }}</a>
+<p class="error">Este código se muestra una sola vez. Contiene la contraseña del teléfono. No lo comparta.</p>
+<details><summary>No puedo escanear</summary><p class="small">Abra este enlace en el teléfono:</p><textarea readonly rows="4">{{ url }}</textarea></details>
+<p><a href="{% if owner != user %}{% url 'people' %}{% else %}{% url 'devices' %}{% endif %}">Listo</a></p>
+{% endblock %}

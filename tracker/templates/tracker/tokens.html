@@ -1,0 +1,14 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Tokens de acceso</h1>
+<p class="muted">Un token por programa (por ejemplo Home Assistant). Cada token ve solo lo que usted puede ver.</p>
+{% if new_token %}<p class="error">Copie el token ahora; no se vuelve a mostrar:</p><textarea readonly rows="2">{{ new_token }}</textarea>{% endif %}
+<ul class="list">
+{% for t in rows %}<li><strong>{{ t.name }}</strong> <code>{{ t.prefix }}…</code>
+  <span class="muted">{% if t.revoked_at %}revocado{% elif t.last_used_at %}usado {{ t.last_used_at|date:DT_FMT }}{% else %}sin uso{% endif %}</span>
+  {% if not t.revoked_at %}<form method="post" action="{% url 'api_token_revoke' t.id %}" class="inline">{% csrf_token %}<button type="submit" class="link danger">Revocar</button></form>{% endif %}</li>
+{% empty %}<li class="muted">Ninguno.</li>{% endfor %}
+</ul>
+<form method="post">{% csrf_token %}<label>Nombre del programa <input name="name" required maxlength="80"></label><button type="submit">Crear token</button></form>
+{% endblock %}

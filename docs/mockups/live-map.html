@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dondi: mockup del mapa en vivo</title>
+<!-- Static style mockup with fake people and a drawn map. Pick a style with ?s=suave | skimmer | calma. -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { overflow: hidden; font: 16px/1.35 system-ui, sans-serif; color: var(--ink); background: var(--map-bg); }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---- shared layout ---------------------------------------------------------------------------------- */
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  .world { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1000px; translate: -50% -50%; }
+  .world > svg { position: absolute; inset: 0; }
+  .place { position: absolute; translate: -50% -50%; border-radius: 50%; }
+  .place-name { position: absolute; translate: -50% 0; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pin { position: absolute; translate: -50% -100%; width: 26px; height: 34px; }
+  .who { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 4px; }
+  .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 800; font-size: 14px; color: #111; }
+  .tag { font-size: 12px; font-weight: 700; padding: 1px 7px; white-space: nowrap; }
+  .arrow { position: absolute; top: -14px; left: 50%; translate: -50% 0; width: 0; height: 0;
+           border: 7px solid transparent; border-bottom: 10px solid var(--ink); rotate: 40deg; transform-origin: 50% 24px; }
+  .stale .avatar { filter: grayscale(.9); opacity: .75; }
+
+  .zoom { position: fixed; right: 12px; top: 12px; display: grid; gap: 8px; z-index: 2; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 14px;
+         font-weight: 700; color: var(--ink); cursor: pointer; }
+  .zoom .btn { width: 44px; height: 44px; padding: 0; }
+
+  .sheet { position: fixed; left: 0; right: 0; bottom: 64px; height: 47dvh; z-index: 3; overflow: hidden;
+           display: flex; flex-direction: column; }
+  .handle { width: 44px; height: 5px; border-radius: 3px; margin: 8px auto 4px; background: var(--muted); opacity: .5; }
+  .sheet header { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 16px 10px; }
+  .sheet h2 { margin: 0; font-size: 20px; }
+  .sheet header small { color: var(--muted); font-size: 13px; }
+  .people { list-style: none; margin: 0; padding: 0 12px 16px; overflow: auto; display: grid; gap: 12px; }
+  .person { display: grid; grid-template-columns: 44px 1fr auto; gap: 4px 12px; align-items: center; padding: 12px; }
+  .person .avatar { width: 44px; height: 44px; }
+  .person .name { font-weight: 800; font-size: 17px; }
+  .person .status { color: var(--muted); font-size: 14px; }
+  .batt { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; }
+  .batt.low { color: var(--danger); }
+  .actions { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .actions .btn { height: 40px; padding: 0 12px; }
+
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: 4; display: grid;
+          grid-template-columns: repeat(5, 1fr); }
+  .tabs a { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 11px; font-weight: 700;
+            color: var(--muted); text-decoration: none; }
+  .tabs a[aria-current] { color: var(--ink); }
+  .brand { display: none; }
+
+  @media (min-width: 900px) {
+    .sheet { left: 16px; top: 76px; bottom: auto; right: auto; width: 360px; height: auto; max-height: calc(100dvh - 92px); }
+    .handle { display: none; }
+    .tabs { top: 0; bottom: auto; height: 60px; display: flex; gap: 4px; padding: 0 16px; align-items: center; }
+    .tabs a { display: flex; gap: 8px; font-size: 15px; padding: 8px 12px; }
+    .brand { display: block; font-weight: 900; font-size: 22px; margin-right: 16px; color: var(--ink); }
+    .zoom { top: 76px; right: 16px; }
+  }
+
+  /* ---- A · suave: soft brutalism -------------------------------------------------------------------- */
+  body.suave {
+    --ink: #1b1b18; --muted: #5c5a52; --paper: #fffdf7; --danger: #d4351c; --accent: #2f7d5b;
+    --map-bg: #f3efe4; --map-road: #ffffff; --map-road-edge: #ddd6c4; --map-main: #fbe3a6; --map-park: #d7e8c4; --map-water: #b9dcef;
+    --line: 2px; --shadow: 3px 3px 0 var(--ink); --radius: 12px;
+  }
+  .suave .btn, .suave .person, .suave .tabs, .suave .sheet, .suave .avatar, .suave .tag {
+    border: var(--line) solid var(--ink); }
+  .suave .btn { background: var(--paper); border-radius: 10px; box-shadow: var(--shadow); }
+  .suave .btn.primary { background: #ffd23f; }
+  .suave .sheet { background: var(--paper); border-radius: 18px 18px 0 0; border-bottom: 0; }
+  .suave .person { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); }
+  .suave .avatar { box-shadow: 2px 2px 0 var(--ink); }
+  .suave .tag { background: #fff; border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); }
+  .suave .tabs { background: var(--paper); border-width: var(--line) 0 0; }
+  .suave .tabs a[aria-current] svg { background: #ffd23f; border: var(--line) solid var(--ink); border-radius: 10px;
+                                     box-shadow: 2px 2px 0 var(--ink); padding: 2px; width: 30px; height: 30px; }
+  .suave .place { border: 2px solid #2f7d5b; background: rgb(47 125 91 / .12); }
+  @media (min-width: 900px) {
+    .suave .sheet { border: var(--line) solid var(--ink); border-radius: 16px; box-shadow: 5px 5px 0 var(--ink); }
+    .suave .tabs { border-width: 0 0 var(--line); }
+    .suave .tabs a[aria-current] { background: #ffd23f; border: var(--line) solid var(--ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); }
+    .suave .tabs a[aria-current] svg { background: none; border: 0; box-shadow: none; padding: 0; width: 22px; height: 22px; }
+  }
+
+  /* ---- B · skimmer: full neo-brutalism -------------------------------------------------------------- */
+  body.skimmer {
+    --ink: #000; --muted: #2b2b2b; --paper: #fff; --danger: #ff6b6b;
+    --map-bg: #efe9ff; --map-road: #fff; --map-road-edge: #000; --map-main: #ffd23f; --map-park: #7ae582; --map-water: #70d6ff;
+    --line: 3px; --shadow: 5px 5px 0 var(--ink); --radius: 12px;
+    font-family: "Arial Black", "Helvetica Neue", system-ui, sans-serif; font-weight: 900;
+  }
+  .skimmer .btn, .skimmer .person, .skimmer .avatar, .skimmer .tag, .skimmer .tabs a { border: var(--line) solid var(--ink); }
+  .skimmer .btn { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); text-transform: uppercase; font-size: 12px; }
+  .skimmer .btn.primary { background: #70d6ff; }
+  .skimmer .actions .btn:nth-child(2) { background: #7ae582; }
+  .skimmer .actions .btn:nth-child(3) { background: #ffa94d; }
+  .skimmer .actions .btn:nth-child(4) { background: #ff8fc7; }
+  .skimmer .sheet { background: #a78bfa; border-top: var(--line) solid var(--ink);
+    background-image: linear-gradient(rgb(0 0 0 / .07) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .07) 1px, transparent 1px);
+    background-size: 32px 32px; }
+  .skimmer .handle { background: #000; opacity: 1; }
+  .skimmer .sheet h2 { text-transform: uppercase; background: #fff; border: var(--line) solid #000; border-radius: var(--radius);
+                       box-shadow: var(--shadow); padding: 2px 12px; rotate: -2deg; font-size: 18px; }
+  .skimmer .sheet header small { color: #000; }
+  .skimmer .person { background: var(--paper); border-radius: var(--radius); box-shadow: 8px 8px 0 var(--ink); }
+  .skimmer .person .status { color: #000; font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 13px; }
+  .skimmer .avatar { box-shadow: 3px 3px 0 #000; }
+  .skimmer .tag { background: #fff; border-radius: 8px; box-shadow: 3px 3px 0 #000; rotate: -3deg; text-transform: uppercase; }
+  .skimmer .tabs { background: #a78bfa; border-top: var(--line) solid #000; gap: 6px; padding: 6px; }
+  .skimmer .tabs a { background: #fff; border-radius: 10px; color: #000; box-shadow: 3px 3px 0 #000; text-transform: uppercase; font-size: 9px; }
+  .skimmer .tabs a[aria-current] { background: #ffd23f; }
+  .skimmer .place { border: 3px solid #000; background: rgb(122 229 130 / .45); }
+  .skimmer .place-name { text-transform: uppercase; background: #fff; border: 2px solid #000; padding: 0 5px; border-radius: 6px; }
+  .skimmer .zoom .btn { background: #fff; }
+  @media (min-width: 900px) {
+    .skimmer .sheet { border: var(--line) solid var(--ink); border-radius: 16px; box-shadow: 8px 8px 0 #000; }
+    .skimmer .tabs { border-top: 0; border-bottom: var(--line) solid #000; padding: 0 16px; gap: 10px; }
+    .skimmer .tabs a { font-size: 13px; }
+  }
+
+  /* ---- C · calma: quiet app look -------------------------------------------------------------------- */
+  body.calma {
+    --ink: #1f2421; --muted: #6b726d; --paper: #fff; --danger: #c2410c; --accent: #2f7d5b;
+    --map-bg: #eef1ec; --map-road: #fff; --map-road-edge: #e0e4dd; --map-main: #f6e7c1; --map-park: #d8ead3; --map-water: #c6e2f0;
+  }
+  .calma .btn { background: #f1f4f0; border: 0; border-radius: 999px; }
+  .calma .btn.primary { background: var(--accent); color: #fff; }
+  .calma .zoom .btn { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .15); }
+  .calma .sheet { background: var(--paper); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 24px rgb(0 0 0 / .12); }
+  .calma .person { background: #fff; border-bottom: 1px solid #e8ebe6; padding: 12px 4px; }
+  .calma .people { gap: 0; }
+  .calma .avatar { border: 3px solid #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+  .calma .person .avatar { box-shadow: none; border: 0; }
+  .calma .tag { background: #fff; border-radius: 999px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
+  .calma .tabs { background: #fff; border-top: 1px solid #e0e4dd; }
+  .calma .tabs a[aria-current] { color: var(--accent); }
+  .calma .place { border: 2px solid var(--accent); background: rgb(47 125 91 / .1); }
+  @media (min-width: 900px) {
+    .calma .sheet { border-radius: 16px; box-shadow: 0 4px 24px rgb(0 0 0 / .14); }
+    .calma .tabs { border-top: 0; box-shadow: 0 1px 6px rgb(0 0 0 / .08); }
+    .calma .tabs a[aria-current] { background: #e7f1ec; border-radius: 999px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 19l1.5-4A8 8 0 1 1 9 19.5z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="i-batt" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 6 13h5l-1 8 7-10h-5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+
+<div class="stage">
+  <div class="world">
+    <!-- A made-up neighbourhood: no real place. -->
+    <svg viewBox="0 0 1600 1000" width="1600" height="1000">
+      <rect width="1600" height="1000" fill="var(--map-bg)"/>
+      <path d="M560 120h180v150H560z M1040 600h220v170h-220z M300 640h160v220H300z" fill="var(--map-park)"/>
+      <path d="M-20 820 C 300 760, 520 900, 800 840 S 1300 700, 1620 760" fill="none" stroke="var(--map-water)" stroke-width="38"/>
+      <g fill="none" stroke-linecap="round">
+        <g stroke="var(--map-road-edge)" stroke-width="16">
+          <path d="M0 250H1600M0 420H1600M0 600H1600M200 0V1000M480 0V1000M780 0V1000M1000 0V1000M1200 0V1000M1420 0V1000M560 0 1300 1000"/>
+        </g>
+        <g stroke="var(--map-road)" stroke-width="11">
+          <path d="M0 250H1600M0 420H1600M0 600H1600M200 0V1000M480 0V1000M780 0V1000M1000 0V1000M1200 0V1000M1420 0V1000M560 0 1300 1000"/>
+        </g>
+        <g stroke="var(--map-road-edge)" stroke-width="6">
+          <path d="M0 330H1600M0 510H1600M640 0V1000M890 0V1000M1100 0V1000M330 0V1000M1310 0V1000"/>
+        </g>
+        <g stroke="var(--map-road)" stroke-width="3.5">
+          <path d="M0 330H1600M0 510H1600M640 0V1000M890 0V1000M1100 0V1000M330 0V1000M1310 0V1000"/>
+        </g>
+        <path d="M0 420H1600" stroke="var(--map-main)" stroke-width="8"/>
+      </g>
+    </svg>
+
+    <div class="place" style="left:715px;top:300px;width:110px;height:110px"></div>
+    <div class="place-name" style="left:715px;top:358px">Casa</div>
+    <div class="place" style="left:860px;top:185px;width:80px;height:80px"></div>
+    <div class="place-name" style="left:860px;top:228px">Escuela</div>
+    <!-- A place too small at this zoom: shown as a pin (LOC-07.4). -->
+    <svg class="pin" style="left:665px;top:440px" viewBox="0 0 26 34"><path d="M13 33 3 19A11 11 0 1 1 23 19z" fill="#2f7d5b" stroke="#fff" stroke-width="2"/><circle cx="13" cy="12" r="4" fill="#fff"/></svg>
+    <svg class="pin" style="left:965px;top:440px" viewBox="0 0 26 34"><path d="M13 33 3 19A11 11 0 1 1 23 19z" fill="#6b4ba1" stroke="#fff" stroke-width="2"/><circle cx="13" cy="12" r="4" fill="#fff"/></svg>
+
+    <div class="who" style="left:715px;top:295px"><span class="avatar" style="background:#ffd23f">AN</span><span class="tag">Ana</span></div>
+    <div class="who" style="left:860px;top:395px"><span class="avatar" style="background:#70d6ff;position:relative">BE<i class="arrow"></i></span><span class="tag">Beto · 42 km/h</span></div>
+    <div class="who stale" style="left:905px;top:530px"><span class="avatar" style="background:#ff8fc7">CA</span><span class="tag">Carla · hace 2 h</span></div>
+  </div>
+</div>
+
+<div class="zoom">
+  <button class="btn" aria-label="Acercar"><svg class="i"><use href="#i-plus"/></svg></button>
+  <button class="btn" aria-label="Alejar"><svg class="i"><use href="#i-minus"/></svg></button>
+</div>
+
+<section class="sheet">
+  <div class="handle"></div>
+  <header><h2>Personas</h2><small>3 comparten con usted</small></header>
+  <ul class="people">
+    <li class="person selected">
+      <span class="avatar" style="background:#ffd23f">AN</span>
+      <div><div class="name">Ana</div><div class="status">En Casa · ahora</div></div>
+      <span class="batt"><svg class="i"><use href="#i-batt"/></svg>69 %</span>
+      <div class="actions">
+        <button class="btn primary"><svg class="i"><use href="#i-target"/></svg>Centrar</button>
+        <button class="btn"><svg class="i"><use href="#i-phone"/></svg>Llamar</button>
+        <button class="btn"><svg class="i"><use href="#i-chat"/></svg>WhatsApp</button>
+        <button class="btn"><svg class="i"><use href="#i-refresh"/></svg>Pedir ubicación</button>
+      </div>
+    </li>
+    <li class="person">
+      <span class="avatar" style="background:#70d6ff">BE</span>
+      <div><div class="name">Beto</div><div class="status">Manejando · 42 km/h · hace 1 min</div></div>
+      <span class="batt"><svg class="i"><use href="#i-bolt"/></svg>31 %</span>
+    </li>
+    <li class="person stale">
+      <span class="avatar" style="background:#ff8fc7">CA</span>
+      <div><div class="name">Carla</div><div class="status">Sin señal reciente · hace 2 h</div></div>
+      <span class="batt low"><svg class="i"><use href="#i-batt"/></svg>12 %</span>
+    </li>
+  </ul>
+</section>
+
+<nav class="tabs">
+  <span class="brand">dondi</span>
+  <a href="#" aria-current="page"><svg class="i"><use href="#i-map"/></svg>Mapa</a>
+  <a href="#"><svg class="i"><use href="#i-clock"/></svg>Historial</a>
+  <a href="#"><svg class="i"><use href="#i-pin"/></svg>Lugares</a>
+  <a href="#"><svg class="i"><use href="#i-bell"/></svg>Alertas</a>
+  <a href="#"><svg class="i"><use href="#i-more"/></svg>Más</a>
+</nav>
+
+<script>
+  document.body.className = new URLSearchParams(location.search).get("s") || "suave";
+</script>
+</body>
+</html>

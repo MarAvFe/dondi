@@ -1,0 +1,23 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Compartir</h1>
+<p class="muted">Nadie ve nada suyo hasta que usted lo comparta. Puede detenerlo cuando quiera.</p>
+<h2>Quién me ve ahora</h2>
+<ul class="list">
+{% for s in mine %}
+  <li><strong>{{ s.receiver }}</strong> ve: {% if s.live %}ubicación en vivo{% endif %}{% if s.history %} · historial{% endif %}{% if s.alerts %} · alertas{% endif %}
+    <span class="muted">{% if s.ends_at %}hasta {{ s.ends_at|date:DT_FMT }}{% else %}sin fin{% endif %}</span>
+    <form method="post" action="{% url 'share_stop' s.id %}" class="inline">{% csrf_token %}<button type="submit" class="link danger">Detener</button></form></li>
+{% empty %}<li class="muted">Nadie. Su ubicación es privada.</li>{% endfor %}
+</ul>
+<h2>Compartir con alguien</h2>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Compartir</button></form>
+<h2>Lo que otros me comparten</h2>
+<ul class="list">
+{% for s in received %}<li><strong>{{ s.subject }}</strong>: {% if s.live %}ubicación en vivo{% endif %}{% if s.history %} · historial{% endif %}{% if s.alerts %} · alertas{% endif %}
+  <span class="muted">{% if s.ends_at %}hasta {{ s.ends_at|date:DT_FMT }}{% else %}sin fin{% endif %}</span></li>
+{% empty %}<li class="muted">Nada todavía.</li>{% endfor %}
+</ul>
+<p><a class="button plain" href="{% url 'reads' %}">Ver quién consultó mi ubicación</a></p>
+{% endblock %}

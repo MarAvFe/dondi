@@ -1,0 +1,12 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ APP_NAME }}</h1>
+{% if locked %}<p class="error">Demasiados intentos. Espere 15 minutos.</p>{% endif %}
+<form method="post">{% csrf_token %}
+  {% if form.errors %}<p class="error">Usuario o contraseña incorrectos.</p>{% endif %}
+  <label>Usuario <input name="username" autocomplete="username" required autofocus></label>
+  <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Entrar</button>
+</form>
+{% endblock %}

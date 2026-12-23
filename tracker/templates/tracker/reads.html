@@ -1,0 +1,14 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Quién consultó mi ubicación</h1>
+<p class="muted">Últimos 90 días. Cada fila junta las consultas seguidas de una misma persona.</p>
+<table>
+<thead><tr><th>Quién</th><th>Qué</th><th>Desde</th><th>Hasta</th><th>Veces</th></tr></thead>
+<tbody>
+{% for r in rows %}<tr><td>{% if r.reader %}{{ r.reader }}{% else %}Token «{{ r.token.name }}»{% endif %}</td>
+<td>{% if r.scope == "live" %}en vivo{% elif r.scope == "password" %}le cambió la contraseña{% elif r.scope == "history" %}historial{% if r.period_from %} ({{ r.period_from|date:"j M" }}–{{ r.period_to|date:"j M" }}){% endif %}{% else %}{{ r.scope }}{% endif %}</td>
+<td>{{ r.first_at|date:DT_FMT }}</td><td>{{ r.last_at|date:DT_FMT }}</td><td>{{ r.count }}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Nadie.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

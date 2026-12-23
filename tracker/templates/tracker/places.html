@@ -1,0 +1,45 @@
+{% extends "tracker/base.html" %}
+{% block head %}{% include "tracker/_map_head.html" %}{% endblock %}
+{% block main_class %}split{% endblock %}
+{% block content %}
+<div id="map" class="map"></div>
+<aside>
+  {% include "tracker/_handle.html" %}
+  <h2>Lugares</h2>
+  <p class="muted small">Toque el mapa para poner el centro de un círculo. Para un polígono, elija "Polígono" y toque cada esquina.</p>
+  <form method="post" id="place-form" data-zone-max="{{ zone_max_m }}">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="seg"><label><input type="radio" name="shape" value="circle" checked> Círculo</label>
+      <label><input type="radio" name="shape" value="polygon"> Polígono</label>
+      <button type="button" id="clear-shape" class="link">Borrar dibujo</button></div>
+    {{ form.name.label_tag }} {{ form.name }}
+    {{ form.kind.label_tag }} {{ form.kind }}
+    <details class="help"><summary>¿Qué es una zona privada?</summary><p>Máximo {{ zone_max_m }} m desde el centro. El servidor no guarda ningún punto dentro de la zona. Cuando alguien entra o sale, guarda solo un punto en el borde. Los puntos que ya estaban guardados dentro se ocultan para los demás, pero no se borran; usted los sigue viendo. Quienes ven su historial verán la zona como una mancha de calor.</p></details>
+    <span id="radius-row">{{ form.radius_m.label_tag }} {{ form.radius_m }}</span>
+    <p id="zone-hint" class="msg small" hidden></p>
+    {{ form.lat }}{{ form.lon }}{{ form.polygon }}
+    <button type="submit">Guardar lugar</button>
+  </form>
+  {% if suggested %}
+  <h3>Lugares sugeridos</h3>
+  <p class="muted small">Donde usted estuvo más de 1 hora, 3 veces o más en el último mes. Solo usted los ve.</p>
+  <ul class="list small">
+  {% for g in suggested %}
+    <li data-suggest="{{ g.json }}">{{ g.visits }} visitas · {{ g.hours }} h en total · la última el {{ g.last|date:"j M" }}
+      <button type="button" class="link">Usar</button></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  <h3>Mis lugares</h3>
+  <ul class="list">
+  {% for p in places %}
+    <li data-place="{{ p.json }}">
+      <strong>{{ p.name }}</strong> <span class="muted">{{ p.get_kind_display }}{% if p.radius_m %} · {{ p.radius_m }} m{% else %} · polígono{% endif %}</span>
+      {% if not p.approved %}<em>Hecho en el teléfono: falta aprobar.</em>
+      <form method="post" action="{% url 'place_action' p.id 'approve' %}" class="inline">{% csrf_token %}<button type="submit" class="link">Aprobar</button></form>{% endif %}
+      <form method="post" action="{% url 'place_action' p.id 'delete' %}" class="inline">{% csrf_token %}<button type="submit" class="link danger">Borrar</button></form>
+    </li>
+  {% empty %}<li class="muted">Aún no tiene lugares.</li>{% endfor %}
+  </ul>
+</aside>
+{% endblock %}

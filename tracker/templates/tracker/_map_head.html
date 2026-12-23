@@ -1,0 +1,7 @@
+{% load static %}<link rel="stylesheet" href="{% static 'tracker/vendor/maplibre-gl.css' %}">
+<script src="{% static 'tracker/vendor/pmtiles.js' %}" defer></script>
+<script src="{% static 'tracker/vendor/basemaps.js' %}" defer></script>
+<script type="module" src="{% static 'tracker/app.js' %}"></script>
+<meta name="tracker-static" content="{% static 'tracker/vendor/' %}">
+<meta name="tracker-tiles" content="{% url 'tiles' %}">
+<meta name="tracker-has-map" content="{{ HAS_MAP|yesno:'1,0' }}">

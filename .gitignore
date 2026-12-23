@@ -1,0 +1,36 @@
+# Secrets: copy .env.example to .env; never commit .env
+.env
+.env.*
+!.env.example
+
+# Scratch and editor files
+scratch/
+*.tmp
+*.log
+.idea/
+.vscode/
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+logs/
+*.db
+*.db-wal
+*.db-shm
+
+# Real location data never enters git (CONSTRAINTS C-11): raw phone captures, map extracts, volumes, dumps
+tests/fixtures/raw/
+*.pmtiles
+*.luks
+*.dump
+data/
+
+# The database lives in DATA_DIR, never in git (C-11)
+*.sqlite3
+*.sqlite3-*
+staticfiles/

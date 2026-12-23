@@ -1,0 +1,21 @@
+{% extends "tracker/base.html" %}
+{% block head %}{% include "tracker/_map_head.html" %}<meta name="tracker-state" content="{% url 'state_json' %}">{% endblock %}
+{% block main_class %}split{% endblock %}
+{% block content %}
+<div id="map" class="map"></div>
+<aside>
+  {% include "tracker/_handle.html" %}
+  <h2>Personas</h2>
+  <p class="muted small" id="map-note" hidden>Mapa base no instalado: se ven los puntos sobre fondo liso.</p>
+  <ul id="people" class="people"><li class="muted">Cargando…</li></ul>
+  <template id="person-tpl">
+    <li class="person">
+      <span class="avatar"></span>
+      <div><div class="name"></div><div class="status"></div></div>
+      <span class="batt"></span>
+      <div class="links"></div>
+    </li>
+  </template>
+  <p class="muted small">Solo aparecen las personas que comparten su ubicación con usted.</p>
+</aside>
+{% endblock %}

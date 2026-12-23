@@ -1,0 +1,32 @@
+# Local stack: app on 127.0.0.1:8470 only (C-9); `tailscale serve` publishes it to the tailnet (OPS-05).
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  environment:
+    HOME: /tmp  # gunicorn keeps a control socket under $HOME; the rest of the disk is read-only
+  restart: unless-stopped
+  env_file: .env
+  # Run as the host user so files in the data folder stay yours (backups, restores, `ls`).
+  user: "${APP_UID:-1000}:${APP_GID:-1000}"
+  volumes:
+    - ${DATA_DIR_HOST:-./data}:/data
+
+services:
+  app:
+    build: .
+    image: dondi:local
+    <<: *hardening
+    ports:
+      - "127.0.0.1:8470:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+
+  # Gaps, reminders and push delivery (architecture: worker). Same image, no port.
+  worker:
+    image: dondi:local
+    <<: *hardening
+    command: ["python", "manage.py", "run_worker"]
+    depends_on: [app]

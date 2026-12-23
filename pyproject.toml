@@ -1,0 +1,45 @@
+[project]
+name = "dondi"
+version = "0.1.0"
+description = "Self-hosted family location server for the OwnTracks Android app."
+requires-python = ">=3.12"
+# Each dependency earns its place; reasons in docs/DECISIONS.md.
+dependencies = [
+    "django>=5.2,<7",
+    "argon2-cffi>=23.1",   # Argon2 user passwords (ACC-01)
+    "python-dotenv>=1.0",  # .env settings
+    "segno>=1.6",          # QR code for phone setup (ACC-03), pure Python
+    "gunicorn>=23",        # production WSGI server
+    "whitenoise>=6.7",     # static files without a second container
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-django>=4.9",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["tracker/migrations"]
+
+[tool.ruff.lint]
+# S = bandit security rules: this server holds sensitive data.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "S"]
+# E501 off: `ruff format` sets code line length; long comments and URLs read better unbroken (ruff docs).
+ignore = ["S101", "RUF012", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+# Tests do not run collectstatic, so WhiteNoise finds no STATIC_ROOT; the warning says nothing about the app.
+filterwarnings = ["ignore:No directory at:UserWarning"]
+addopts = "-q -ra --strict-markers"

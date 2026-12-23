@@ -1,0 +1,37 @@
+{% extends "tracker/base.html" %}
+{% block head %}{% include "tracker/_map_head.html" %}<meta name="tracker-route" content="{% url 'route_json' %}">{% endblock %}
+{% block main_class %}split{% endblock %}
+{% block content %}
+<div id="map" class="map"></div>
+<aside>
+  {% include "tracker/_handle.html" %}
+  <h2>Historial</h2>
+  {% if subjects %}
+  <form id="history-form">
+    <label>Persona <select name="subject">{% for s in subjects %}<option value="{{ s.id }}"{% if s.user_id == request.user.id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+    <span class="field-label">Período</span>
+    <div class="presets" id="range-presets" role="group" aria-label="Período">
+      <button type="button" data-days="30" aria-pressed="true">1 mes</button>
+      <button type="button" data-days="7" aria-pressed="false">1 semana</button>
+      <button type="button" data-days="0" aria-pressed="false">1 día</button>
+      <button type="button" data-days="custom" aria-pressed="false">Personalizado</button>
+    </div>
+    <div id="custom-range" hidden>
+      <label>Desde <input type="date" name="from" required min="2000-01-01" value="{{ month_ago }}"></label>
+      <label>Hasta <input type="date" name="to" required min="2000-01-01" value="{{ today }}"></label>
+    </div>
+    <span class="field-label">Ver como</span>
+    <div class="seg" role="radiogroup" aria-label="Ver como"><label><input type="radio" name="view" value="route" checked> Ruta</label>
+      <label><input type="radio" name="view" value="heat"> Mapa de calor</label></div>
+  </form>
+  <p id="route-info" class="muted"></p>
+  <div id="rides-box" hidden><h3>Recorridos</h3>
+    <p class="muted small">Toque un recorrido para verlo en el mapa con su duración y velocidad máxima.</p>
+    <ul id="rides-list" class="rides"></ul></div>
+  <p class="muted small" id="hide-help" hidden>Acerque el mapa para ver los puntos. Toque un punto para ocultarlo si es un error del GPS. Nada se borra.</p>
+  <div id="hidden-box" hidden><h3>Puntos ocultos</h3><ul id="hidden-list" class="list small"></ul></div>
+  {% else %}
+  <p class="muted">Nadie le ha compartido su historial todavía.</p>
+  {% endif %}
+</aside>
+{% endblock %}

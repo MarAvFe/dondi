@@ -1,0 +1,29 @@
+{% extends "tracker/base.html" %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Personas</h1>
+<p class="muted">Solo la persona administradora ve esta página. Aquí no se ve ninguna ubicación.</p>
+<ul class="list">
+{% for u in rows %}
+  <li><strong>{{ u }}</strong> <span class="muted">{{ u.username }} · {{ u.phone_count }} teléfono{{ u.phone_count|pluralize }}</span>
+    <form method="post" action="{% url 'people_device' u.id %}" class="inline">{% csrf_token %}
+      <input name="label" placeholder="Nombre del teléfono" maxlength="60" size="16">
+      <button type="submit" class="link">Agregar teléfono y ver código</button></form>
+    <form method="post" action="{% url 'people_password' u.id %}" class="inline">{% csrf_token %}
+      <button type="submit" class="link">Contraseña nueva</button></form></li>
+{% endfor %}
+</ul>
+<h2>Agregar una persona</h2>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Crear cuenta</button></form>
+
+<h2>Un teléfono quedó en mi cuenta por error</h2>
+<p class="small muted">Pasa el teléfono y todos sus puntos a otra persona. El teléfono se revoca: después cree uno nuevo
+  para esa persona y escanee el código otra vez en ese teléfono. Solo se pueden pasar teléfonos de su propia cuenta.</p>
+{% for d in my_devices %}
+<form method="post" action="{% url 'device_move' d.id %}" class="row-form">{% csrf_token %}
+  <strong>{{ d.label }}</strong> <span class="muted">{% if d.revoked_at %}revocado{% endif %} · {{ d.points.count }} puntos</span>
+  <select name="to_user" required><option value="">Pasar a…</option>{% for u in rows %}{% if u != user %}<option value="{{ u.id }}">{{ u }}</option>{% endif %}{% endfor %}</select>
+  <button type="submit" class="link danger">Pasar</button>
+</form>
+{% empty %}<p class="muted">No tiene teléfonos.</p>{% endfor %}
+{% endblock %}
