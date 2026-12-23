@@ -53,8 +53,9 @@ failed=0
 for i in "${!REPOS[@]}"; do
   export RESTIC_REPOSITORY="${REPOS[$i]}"
   echo "== restic: ${RESTIC_REPOSITORY}"
+  # --group-by: restic groups by path by default, and each copy has its own file name, so nothing would ever expire
   if restic backup --tag dondi "$OUT" \
-     && restic forget --tag dondi --keep-daily 7 --keep-weekly 2 $([ $sunday = 1 ] && echo --prune) \
+     && restic forget --tag dondi --group-by host,tags --keep-daily 7 --keep-weekly 2 $([ $sunday = 1 ] && echo --prune) \
      && { [ $sunday = 0 ] || restic check --read-data-subset=10%; }; then
     # one failing repository must not stop the other one: the local copy still protects while the cloud is down
     if [ "$i" = 0 ]; then find "$OUT_DIR" -name 'dondi-*.sqlite3' -mtime +$KEEP_LOCAL_DAYS -delete; fi

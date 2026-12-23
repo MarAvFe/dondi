@@ -10,6 +10,8 @@ versions follow semver.
   of order or incomplete load nothing and say "Revise las fechas."
 
 ### Fixed
+- Backups: old restic snapshots now expire (7 daily, 2 weekly). Before, every snapshot was kept, so a deleted history
+  stayed in the backups (OPS-02.2, ACC-05).
 - History: when a new period or person fails to load, the map is cleared. Before, the old route stayed as if it were
   the new one.
 
